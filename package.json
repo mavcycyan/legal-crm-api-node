@@ -1,0 +1,26 @@
+{
+  "name": "legal-crm-api-node",
+  "version": "1.0.0",
+  "description": "Node.js REST API for the Legal CRM Angular app",
+  "main": "index.js",
+  "scripts": {
+    "start": "node --env-file=.env index.js",
+    "dev": "nodemon --exec \"node --env-file=.env\" index.js",
+    "db:init": "node --env-file=.env db/init.js",
+    "test": "node --test tests/*.test.js"
+  },
+  "author": "Samoylenko Viktor",
+  "license": "ISC",
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.2.0",
+    "cors": "^2.8.6",
+    "express": "^4.22.3",
+    "jsonwebtoken": "^9.0.3",
+    "morgan": "^1.12.1",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.14"
+  }
+}
