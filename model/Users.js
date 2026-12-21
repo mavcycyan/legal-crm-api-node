@@ -32,6 +32,13 @@ Users.namesMap = function () {
     return map
 }
 
+// The same map for advocates only (role_id = 4)
+Users.advocatesMap = function () {
+    const map = {}
+    db.prepare('SELECT id, name FROM users WHERE role_id = 4').all().forEach(u => { map[u.id] = u.name })
+    return map
+}
+
 Users.namesOf = function (ids, map) {
     if (!Array.isArray(ids)) {
         return ''

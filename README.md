@@ -16,12 +16,13 @@ This is a Node.js port of the original Laravel API that runs the real applicatio
 
 ```
 config/       env config
-controller/   request handlers, one file per entity
+controller/   request handlers: take params from the request, call a service, send the response
 db/           schema.sql, connection, init script
 middleware/   auth (JWT), roles, uploads, error handling
 model/        data access; Finances.js covers all four fee/payment types
 routes/       route groups by role, same as the original api.php
-utils/        response format, list queries, validation, JSON columns, dates
+service/      business logic: validation, queries, transactions; no req/res, errors are thrown
+utils/        response format, service errors, list queries, validation, JSON columns, dates
 tests/        API tests
 ```
 

@@ -1,28 +1,18 @@
-const Files = require('../model/Files')
-const { sendResponse, sendError } = require('../utils/response')
+const filesService = require('../service/files')
+const { sendResponse } = require('../utils/response')
 
 // :type is client_works, subscriber_works or advocates_works (taken from the URL)
 
 module.exports.getFiles = async function(req, res) {
-    sendResponse(res, Files.list(req.params.type, req.params.id), 'Files returned successfully')
+    sendResponse(res, filesService.getFiles(req.params.type, req.params.id), 'Files returned successfully')
 }
 
 module.exports.upload = async function(req, res) {
-    if (!req.file) {
-        return sendError(res, 'Validation Error.', { file: ['The file field is required.'] })
-    }
-    const cfg = Files.config(req.params.type)
-    // multer gives latin1 names; restore UTF-8 for Cyrillic file names
-    const originalName = Buffer.from(req.file.originalname, 'latin1').toString('utf8')
-    Files.add(req.params.type, req.params.id, originalName, `${cfg.dir}/${req.file.filename}`)
-
-    sendResponse(res, Files.list(req.params.type, req.params.id), `Файл ${originalName} додано успішно`)
+    const { fileName, files } = filesService.addFile(req.params.type, req.params.id, req.file)
+    sendResponse(res, files, `Файл ${fileName} додано успішно`)
 }
 
 module.exports.deleteFile = async function(req, res) {
-    const file = Files.remove(req.params.type, req.params.fileId)
-    if (!file) {
-        return sendError(res, 'Файл не знайдено.')
-    }
-    sendResponse(res, Files.list(req.params.type, req.params.id), `Файл "${file.file_name}" видалено успішно.`)
+    const { fileName, files } = filesService.deleteFile(req.params.type, req.params.id, req.params.fileId)
+    sendResponse(res, files, `Файл "${fileName}" видалено успішно.`)
 }
