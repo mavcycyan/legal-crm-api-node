@@ -2,7 +2,7 @@ const db = require('../db/connection')
 const Users = require('../model/Users')
 const { listQuery, columns } = require('../utils/query')
 const { requireFields } = require('../utils/validate')
-const { NotFoundError } = require('../utils/errors')
+const { ValidationError, NotFoundError } = require('../utils/errors')
 
 const allowed = {
     sort: columns('users', ['id', 'name', 'email', 'birthday', 'phone', 'role_id', 'inactive', 'created_at'])
@@ -55,6 +55,10 @@ function getUser(id) {
 function updateUser(id, input) {
     const user = findOrFail(id)
     requireFields(input, ['email'])
+    const sameEmail = Users.findByEmail(input.email)
+    if (sameEmail && sameEmail.id !== user.id) {
+        throw new ValidationError({ email: ['The email has already been taken.'] })
+    }
 
     const updated = Users.update(user.id, {
         name: input.name,

@@ -2,6 +2,7 @@ const db = require('../db/connection')
 const Clients = require('../model/Clients')
 const ClientWorks = require('../model/ClientWorks')
 const Finances = require('../model/Finances')
+const Files = require('../model/Files')
 const { listQuery, columns } = require('../utils/query')
 const { withJson } = require('../utils/json')
 const { requireFields } = require('../utils/validate')
@@ -104,13 +105,14 @@ function setActivity(id, input) {
     return Clients.update(client.id, { inactive: Number(input.inactive) })
 }
 
-// Deletes the client with all works and their fees, returns the deleted client
+// Deletes the client with all works, their files and fees, returns the deleted client
 function deleteClient(id) {
     const client = findOrFail(id)
 
     db.transaction(() => {
         db.prepare('SELECT id FROM client_works WHERE client_id = ?').all(client.id).forEach(work => {
             Finances.deleteForParent('clientworks', work.id)
+            Files.removeForWork('client_works', work.id)
             ClientWorks.remove(work.id)
         })
         Clients.remove(client.id)

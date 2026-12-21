@@ -115,3 +115,60 @@ test('password reset logs the user out, inactive users cannot log in', async () 
     const blocked = await login('lawyer@test.local', 'newpass1')
     assert.equal(blocked.status, 401)
 })
+
+test('fees are available to the same roles as their records', async () => {
+    const tokens = {}
+    for (const [name, roleId] of [['lawyer', 3], ['advocate', 4]]) {
+        const email = `fin-${name}@test.local`
+        await api('POST', '/api/register', { token: rootToken, body: { name, email, password: 'secret123', role_id: roleId } })
+        tokens[name] = (await login(email, 'secret123')).body.token
+    }
+    const status = async (name, type) => (await api('GET', `/api/fin/${type}/prices`, { token: tokens[name] })).status
+
+    for (const type of ['clientworks', 'subscribers', 'subscriberworks']) {
+        assert.equal(await status('lawyer', type), 200)
+        assert.equal(await status('advocate', type), 403)
+    }
+    assert.equal(await status('lawyer', 'advocatecases'), 403)
+    assert.equal(await status('advocate', 'advocatecases'), 200)
+
+    const write = await api('PUT', '/api/fin/subscribers/prices_bulk_update', { token: tokens.advocate, body: { parent_id: 1, prices: [] } })
+    assert.equal(write.status, 403)
+    assert.equal((await api('GET', '/api/fin/unknown/prices', { token: rootToken })).status, 404)
+})
+
+test('a taken email is a validation error on user update', async () => {
+    const body = { name: 'Same email', email: 'same@test.local', password: 'secret123', role_id: 3 }
+    const { id } = (await api('POST', '/api/register', { token: rootToken, body })).body.data
+
+    const taken = await api('PUT', `/api/users/${id}`, { token: rootToken, body: { ...body, email: 'root@test.local' } })
+    assert.equal(taken.status, 200)
+    assert.equal(taken.body.success, false)
+    assert.ok(taken.body.data.email)
+
+    const own = await api('PUT', `/api/users/${id}`, { token: rootToken, body: { ...body, name: 'Renamed' } })
+    assert.equal(own.body.data.name, 'Renamed')
+})
+
+test('deleting a client removes files of its works from disk', async () => {
+    const client = (await api('POST', '/api/clients', { token: rootToken, body: { full_name: 'With files' } })).body.data
+    const work = (await api('POST', '/api/client_works', {
+        token: rootToken, body: { visit_date: '2026-01-01', visit_purpose: 'test', client_id: client.id }
+    })).body.data
+
+    const form = new FormData()
+    form.append('file', new Blob(['hello']), 'a.txt')
+    const uploaded = await fetch(`${base}/api/client_works/${work.id}/files`, {
+        method: 'POST', headers: { Authorization: `Bearer ${rootToken}` }, body: form
+    })
+    assert.equal((await uploaded.json()).success, true)
+    const dir = path.join(tmp, 'uploads', 'client_work_files')
+    assert.equal(fs.readdirSync(dir).length, 1)
+
+    await api('DELETE', `/api/clients/${client.id}`, { token: rootToken })
+    // files are removed asynchronously
+    for (let i = 0; i < 50 && fs.readdirSync(dir).length; i++) {
+        await new Promise(resolve => setTimeout(resolve, 20))
+    }
+    assert.equal(fs.readdirSync(dir).length, 0)
+})
